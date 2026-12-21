@@ -1,0 +1,47 @@
+
+name: TiDB PostgreSQL Log Retention
+
+on:
+  schedule:
+    # 每 15 分鐘執行一次，使用 UTC
+    - cron: "*/15 * * * *"
+
+  # 也允許手動執行
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 避免前一次清理尚未完成時重疊執行
+concurrency:
+  group: tidb-pg-log-retention
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+
+      - name: Cleanup expired logs
+        env:
+          PGHOST: ${{ secrets.TIDB_PG_HOST }}
+          PGPORT: "5432"
+          PGDATABASE: "postgres"
+          PGUSER: ${{ secrets.TIDB_PG_USER }}
+          PGPASSWORD: ${{ secrets.TIDB_PG_PASSWORD }}
+          PGSSLMODE: "require"
+          DELETE_BATCH_SIZE: "100"
+
+        run: python scripts/pg_log_retention.py
