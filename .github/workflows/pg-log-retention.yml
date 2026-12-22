@@ -3,10 +3,8 @@ name: TiDB PostgreSQL Log Retention
 
 on:
   schedule:
-    # 每 15 分鐘執行一次，使用 UTC
-    - cron: "*/15 * * * *"
-
-  # 也允許手動執行
+    # 每天 UTC 19:23（台灣時間凌晨 03:23）執行一次
+    - cron: "23 19 * * *"
   workflow_dispatch:
 
 permissions:
